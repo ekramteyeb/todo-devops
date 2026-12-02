@@ -64,7 +64,7 @@ function App() {
 
   return (
     <main className="container">
-      <h1>My Todo App</h1>
+      <h1>MY TODO APP</h1>
       <p className="subtitle">
         Learn DevOps by building something real.
       </p>
