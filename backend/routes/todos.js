@@ -6,55 +6,57 @@ const router = express.Router();
 // GET all todos
 router.get("/", async (req, res) => {
   try {
-    const todos = await Todo.find().sort({ createdAt: -1 });
+    const todos = await Todo.find();
     res.json(todos);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
 });
 
-// CREATE todo
+// CREATE a todo
 router.post("/", async (req, res) => {
   try {
-    const todo = await Todo.create({
-      title: req.body.title
+    const todo = new Todo({
+      title: req.body.title,
     });
 
-    res.status(201).json(todo);
+    const savedTodo = await todo.save();
+
+    res.status(201).json(savedTodo);
   } catch (error) {
     res.status(400).json({ message: error.message });
   }
 });
 
-// UPDATE todo
+// UPDATE a todo
 router.put("/:id", async (req, res) => {
   try {
-    const todo = await Todo.findByIdAndUpdate(
+    const updatedTodo = await Todo.findByIdAndUpdate(
       req.params.id,
-      { completed: req.body.completed },
+      req.body,
       { new: true, runValidators: true }
     );
 
-    if (!todo) {
+    if (!updatedTodo) {
       return res.status(404).json({ message: "Todo not found" });
     }
 
-    res.json(todo);
+    res.json(updatedTodo);
   } catch (error) {
     res.status(400).json({ message: error.message });
   }
 });
 
-// DELETE todo
+// DELETE a todo
 router.delete("/:id", async (req, res) => {
   try {
-    const todo = await Todo.findByIdAndDelete(req.params.id);
+    const deletedTodo = await Todo.findByIdAndDelete(req.params.id);
 
-    if (!todo) {
+    if (!deletedTodo) {
       return res.status(404).json({ message: "Todo not found" });
     }
 
-    res.json({ message: "Todo deleted" });
+    res.json({ message: "Todo deleted successfully" });
   } catch (error) {
     res.status(400).json({ message: error.message });
   }

@@ -3,36 +3,45 @@ const mongoose = require("mongoose");
 const cors = require("cors");
 require("dotenv").config();
 
+const todoRoutes = require("./routes/todos");
+
 const app = express();
 
 app.use(cors());
 app.use(express.json());
 
-// Health check
+// Liveness endpoint: confirms that the Express process is responding.
 app.get("/health", (req, res) => {
-  res.json({ status: "OK" });
+  res.status(200).json({ status: "OK" });
 });
 
-// API routes
-app.use("/api/todos", require("./routes/todos"));
-
-const PORT = process.env.PORT || 5000;
-const MONGO_URI =
-  process.env.MONGO_URI || "mongodb://localhost:27017/tododb";
+app.use("/api/todos", todoRoutes);
 
 async function startServer() {
-  try {
-    await mongoose.connect(MONGO_URI);
+  const port = Number(process.env.PORT) || 5000;
+  const mongoUri = process.env.MONGO_URI;
 
-    console.log("MongoDB connected");
-
-    app.listen(PORT, "0.0.0.0", () => {
-      console.log(`Server running on port ${PORT}`);
-    });
-  } catch (error) {
-    console.error("Startup failed:", error.message);
-    process.exit(1);
+  if (!mongoUri) {
+    throw new Error("MONGO_URI environment variable is required");
   }
+
+  await mongoose.connect(mongoUri);
+  console.log("MongoDB connected successfully");
+
+  const server = app.listen(port, "0.0.0.0", () => {
+    console.log(`Server running on port ${port}`);
+  });
+
+  return server;
 }
 
-startServer();
+// Only connect to MongoDB and listen when this file is run directly.
+// Tests can import app without starting a database connection.
+if (require.main === module) {
+  startServer().catch((error) => {
+    console.error("Server startup failed:", error.message);
+    process.exit(1);
+  });
+}
+
+module.exports = { app, startServer };
