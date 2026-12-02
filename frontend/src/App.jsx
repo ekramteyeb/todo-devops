@@ -5,7 +5,6 @@ import {
   updateTodo,
   deleteTodo
 } from "./api";
-
 import "./App.css";
 
 function App() {
@@ -19,7 +18,7 @@ function App() {
       const response = await getTodos();
       setTodos(response.data);
       setError("");
-    } catch (err) {
+    } catch {
       setError("Could not connect to the backend.");
     } finally {
       setLoading(false);
@@ -27,19 +26,43 @@ function App() {
   }
 
   useEffect(() => {
-    loadTodos();
+    let ignore = false;
+
+    async function fetchInitialTodos() {
+      try {
+        const response = await getTodos();
+
+        if (!ignore) {
+          setTodos(response.data);
+          setError("");
+        }
+      } catch {
+        if (!ignore) {
+          setError("Could not connect to the backend.");
+        }
+      } finally {
+        if (!ignore) {
+          setLoading(false);
+        }
+      }
+    }
+
+    fetchInitialTodos();
+
+    return () => {
+      ignore = true;
+    };
   }, []);
 
   async function handleAdd(e) {
     e.preventDefault();
-
     if (!title.trim()) return;
 
     try {
       await createTodo(title);
       setTitle("");
       await loadTodos();
-    } catch (err) {
+    } catch {
       setError("Could not create todo.");
     }
   }
@@ -48,7 +71,7 @@ function App() {
     try {
       await updateTodo(todo._id, !todo.completed);
       await loadTodos();
-    } catch (err) {
+    } catch {
       setError("Could not update todo.");
     }
   }
@@ -57,7 +80,7 @@ function App() {
     try {
       await deleteTodo(id);
       await loadTodos();
-    } catch (err) {
+    } catch {
       setError("Could not delete todo.");
     }
   }
