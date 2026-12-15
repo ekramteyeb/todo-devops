@@ -89,7 +89,7 @@ function App() {
     <main className="container">
       <h1>MY TODO APP</h1>
       <p className="subtitle">
-        Learn DevOps by building something real.
+        Learn DEVOPs by building something real.
       </p>
 
       <form onSubmit={handleAdd}>
