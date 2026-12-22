@@ -14,7 +14,7 @@ spec:
     spec:
       containers:
         - name: backend
-          image: todo-backend:local
+          image: todo-devops-backend:latest
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 5000
@@ -47,5 +47,4 @@ spec:
     - name: http
       port: 5000
       targetPort: 5000
-      nodePort: 30050
-  type: NodePort
+  type: ClusterIP
