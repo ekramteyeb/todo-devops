@@ -93,3 +93,26 @@ jobs:
           platforms: linux/amd64,linux/arm64
           push: ${{ github.event_name == 'push' }}
           tags: ${{ secrets.DOCKERHUB_USERNAME }}/todo-devops:frontend
+
+  deploy:
+    name: Verify self-hosted runner and Minikube
+    runs-on: [self-hosted, macOS, ARM64]
+    needs: docker-build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    steps:
+      - name: Check runner and Kubernetes access
+        run: |
+          echo "===== RUNNER ====="
+          uname -m
+
+          echo "===== MINIKUBE COMMAND ====="
+          command -v minikube
+
+          echo "===== KUBECTL COMMAND ====="
+          command -v kubectl
+
+          echo "===== MINIKUBE STATUS ====="
+          minikube -p minikube-clean status
+
+          echo "===== KUBERNETES NODES ====="
+          kubectl --context=minikube-clean get nodes
