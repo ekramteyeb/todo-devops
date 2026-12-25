@@ -12,6 +12,7 @@ function App() {
   const [title, setTitle] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [filter, setFilter] = useState("all");
 
   async function loadTodos() {
     try {
@@ -31,7 +32,6 @@ function App() {
     async function fetchInitialTodos() {
       try {
         const response = await getTodos();
-
         if (!ignore) {
           setTodos(response.data);
           setError("");
@@ -48,7 +48,6 @@ function App() {
     }
 
     fetchInitialTodos();
-
     return () => {
       ignore = true;
     };
@@ -59,7 +58,7 @@ function App() {
     if (!title.trim()) return;
 
     try {
-      await createTodo(title);
+      await createTodo(title.trim());
       setTitle("");
       await loadTodos();
     } catch {
@@ -85,52 +84,170 @@ function App() {
     }
   }
 
+  const completedCount = todos.filter((todo) => todo.completed).length;
+  const remainingCount = todos.length - completedCount;
+
+  const filteredTodos = todos.filter((todo) => {
+    if (filter === "active") return !todo.completed;
+    if (filter === "completed") return todo.completed;
+    return true;
+  });
+
   return (
-    <main className="container">
-      <h1>MY TODO APP</h1>
-      <p className="subtitle">
-        Learn DEVOPs by building something real.
-      </p>
+    <main className="app-shell">
+      <header className="topbar">
+        <a className="brand" href="/" aria-label="Taskflow home">
+          <span className="brand-mark">✓</span>
+          <span>taskflow</span>
+        </a>
+        <div className="topbar-right">
+          <span className="online-dot" />
+          <span>Workspace</span>
+          <span className="avatar">T</span>
+        </div>
+      </header>
 
-      <form onSubmit={handleAdd}>
-        <input
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder="What needs to be done?"
-        />
-        <button type="submit">Add Todo</button>
-      </form>
+      <div className="dashboard">
+        <section className="welcome-section">
+          <div>
+            <p className="eyebrow">YOUR PERSONAL WORKSPACE</p>
+            <h1>Make space for<br />what matters.</h1>
+            <p className="welcome-copy">
+              A little progress each day adds up to big results.
+            </p>
+          </div>
+          <div className="welcome-art" aria-hidden="true">
+            <div className="art-circle circle-one" />
+            <div className="art-circle circle-two" />
+            <div className="art-check">✓</div>
+            <span className="art-sparkle sparkle-one">✦</span>
+            <span className="art-sparkle sparkle-two">✧</span>
+          </div>
+        </section>
 
-      {error && <p className="error">{error}</p>}
+        <section className="stats-grid" aria-label="Task statistics">
+          <article className="stat-card stat-total">
+            <div className="stat-icon">▤</div>
+            <p className="stat-label">Total tasks</p>
+            <p className="stat-number">{todos.length}</p>
+            <p className="stat-note">All your tasks in one place</p>
+          </article>
+          <article className="stat-card stat-active">
+            <div className="stat-icon">◷</div>
+            <p className="stat-label">In progress</p>
+            <p className="stat-number">{remainingCount}</p>
+            <p className="stat-note">One step at a time</p>
+          </article>
+          <article className="stat-card stat-done">
+            <div className="stat-icon">✓</div>
+            <p className="stat-label">Completed</p>
+            <p className="stat-number">{completedCount}</p>
+            <p className="stat-note">Look at you go!</p>
+          </article>
+        </section>
 
-      {loading ? (
-        <p>Loading...</p>
-      ) : (
-        <ul>
-          {todos.map((todo) => (
-            <li key={todo._id}>
-              <span
-                className={todo.completed ? "completed" : ""}
-                onClick={() => handleToggle(todo)}
-              >
-                {todo.completed ? "✓ " : "○ "}
-                {todo.title}
-              </span>
+        <section className="tasks-panel">
+          <div className="panel-heading">
+            <div>
+              <p className="eyebrow">STAY ON TRACK</p>
+              <h2>Your tasks</h2>
+            </div>
+            <span className="task-total">{todos.length} total</span>
+          </div>
 
-              <button
-                className="delete"
-                onClick={() => handleDelete(todo._id)}
-              >
-                Delete
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+          <form className="add-form" onSubmit={handleAdd}>
+            <span className="input-plus">＋</span>
+            <input
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="What would you like to get done?"
+              aria-label="New task"
+            />
+            <button type="submit" className="add-button">
+              Add task <span>→</span>
+            </button>
+          </form>
 
-      <p className="count">
-        {todos.filter((todo) => !todo.completed).length} tasks remaining
-      </p>
+          {error && <p className="error-message">{error}</p>}
+
+          <div className="task-toolbar">
+            <div className="filter-tabs" aria-label="Filter tasks">
+              {["all", "active", "completed"].map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  className={`filter-tab ${filter === item ? "selected" : ""}`}
+                  onClick={() => setFilter(item)}
+                >
+                  {item === "all" ? "All tasks" : item === "active" ? "In progress" : "Completed"}
+                </button>
+              ))}
+            </div>
+            <span className="task-hint">Click a task to mark it done</span>
+          </div>
+
+          {loading ? (
+            <div className="empty-state">
+              <div className="empty-icon">◌</div>
+              <h3>Loading your tasks...</h3>
+              <p>Getting everything ready for you.</p>
+            </div>
+          ) : filteredTodos.length === 0 ? (
+            <div className="empty-state">
+              <div className="empty-icon">{filter === "completed" ? "✓" : "✦"}</div>
+              <h3>
+                {filter === "completed"
+                  ? "Nothing completed yet"
+                  : filter === "active"
+                    ? "You're all caught up!"
+                    : "A fresh start"}
+              </h3>
+              <p>
+                {filter === "completed"
+                  ? "Complete a task and it will show up here."
+                  : filter === "active"
+                    ? "No active tasks. Enjoy the breathing room."
+                    : "Add your first task above and make today count."}
+              </p>
+            </div>
+          ) : (
+            <ul className="task-list">
+              {filteredTodos.map((todo) => (
+                <li className={`task-item ${todo.completed ? "is-completed" : ""}`} key={todo._id}>
+                  <button
+                    type="button"
+                    className="task-check"
+                    onClick={() => handleToggle(todo)}
+                    aria-label={todo.completed ? "Mark task as active" : "Mark task as completed"}
+                  >
+                    {todo.completed ? "✓" : ""}
+                  </button>
+                  <span className="task-title" onClick={() => handleToggle(todo)}>
+                    {todo.title}
+                  </span>
+                  <span className={`task-status ${todo.completed ? "status-done" : "status-active"}`}>
+                    {todo.completed ? "Completed" : "In progress"}
+                  </span>
+                  <button
+                    type="button"
+                    className="delete-button"
+                    onClick={() => handleDelete(todo._id)}
+                    aria-label={`Delete ${todo.title}`}
+                    title="Delete task"
+                  >
+                    ×
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <footer className="dashboard-footer">
+          <span>Made for focus. Built for progress.</span>
+          <span> TASKFLOW <span className="footer-dot">•</span> DEVOPS PROJECT</span>
+        </footer>
+      </div>
     </main>
   );
 }
