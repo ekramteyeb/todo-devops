@@ -95,24 +95,30 @@ jobs:
           tags: ${{ secrets.DOCKERHUB_USERNAME }}/todo-devops:frontend
 
   deploy:
-    name: Verify self-hosted runner and Minikube
+    name: Deploy to Minikube
     runs-on: [self-hosted, macOS, ARM64]
     needs: docker-build
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    timeout-minutes: 10
     steps:
-      - name: Check runner and Kubernetes access
+      - name: Pull backend image
         run: |
-          echo "===== RUNNER ====="
-          uname -m
+          minikube -p minikube-clean image pull docker.io/${{ secrets.DOCKERHUB_USERNAME }}/todo-devops:backend
 
-          echo "===== MINIKUBE COMMAND ====="
-          command -v minikube
+      - name: Pull frontend image
+        run: |
+          minikube -p minikube-clean image pull docker.io/${{ secrets.DOCKERHUB_USERNAME }}/todo-devops:frontend
 
-          echo "===== KUBECTL COMMAND ====="
-          command -v kubectl
+      - name: Tag images for Kubernetes
+        run: |
+          minikube -p minikube-clean image tag docker.io/${{ secrets.DOCKERHUB_USERNAME }}/todo-devops:backend todo-devops-backend:latest
+          minikube -p minikube-clean image tag docker.io/${{ secrets.DOCKERHUB_USERNAME }}/todo-devops:frontend todo-devops-frontend:latest
 
-          echo "===== MINIKUBE STATUS ====="
-          minikube -p minikube-clean status
+      - name: Restart Todo deployments
+        run: |
+          kubectl --context=minikube-clean rollout restart deployment/todo-backend deployment/todo-frontend
 
-          echo "===== KUBERNETES NODES ====="
-          kubectl --context=minikube-clean get nodes
+      - name: Verify deployment rollout
+        run: |
+          kubectl --context=minikube-clean rollout status deployment/todo-backend --timeout=180s
+          kubectl --context=minikube-clean rollout status deployment/todo-frontend --timeout=180s
