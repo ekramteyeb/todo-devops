@@ -84,7 +84,9 @@ jobs:
           context: ./backend
           platforms: linux/amd64,linux/arm64
           push: ${{ github.event_name == 'push' }}
-          tags: ${{ secrets.DOCKERHUB_USERNAME }}/todo-devops:backend
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/todo-devops:backend
+            ${{ secrets.DOCKERHUB_USERNAME }}/todo-devops:backend-${{ github.sha }}
 
       - name: Build and push frontend image
         uses: docker/build-push-action@v6
@@ -92,7 +94,9 @@ jobs:
           context: ./frontend
           platforms: linux/amd64,linux/arm64
           push: ${{ github.event_name == 'push' }}
-          tags: ${{ secrets.DOCKERHUB_USERNAME }}/todo-devops:frontend
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/todo-devops:frontend
+            ${{ secrets.DOCKERHUB_USERNAME }}/todo-devops:frontend-${{ github.sha }}
 
   deploy:
     name: Deploy to Minikube
@@ -103,16 +107,16 @@ jobs:
     steps:
       - name: Pull backend image
         run: |
-          minikube -p minikube-clean image pull docker.io/${{ secrets.DOCKERHUB_USERNAME }}/todo-devops:backend
+          minikube -p minikube-clean image pull docker.io/${{ secrets.DOCKERHUB_USERNAME }}/todo-devops:backend-${{ github.sha }}
 
       - name: Pull frontend image
         run: |
-          minikube -p minikube-clean image pull docker.io/${{ secrets.DOCKERHUB_USERNAME }}/todo-devops:frontend
+          minikube -p minikube-clean image pull docker.io/${{ secrets.DOCKERHUB_USERNAME }}/todo-devops:frontend-${{ github.sha }}
 
       - name: Tag images for Kubernetes
         run: |
-          minikube -p minikube-clean image tag docker.io/${{ secrets.DOCKERHUB_USERNAME }}/todo-devops:backend todo-devops-backend:latest
-          minikube -p minikube-clean image tag docker.io/${{ secrets.DOCKERHUB_USERNAME }}/todo-devops:frontend todo-devops-frontend:latest
+          minikube -p minikube-clean image tag docker.io/${{ secrets.DOCKERHUB_USERNAME }}/todo-devops:backend-${{ github.sha }} todo-devops-backend:latest
+          minikube -p minikube-clean image tag docker.io/${{ secrets.DOCKERHUB_USERNAME }}/todo-devops:frontend-${{ github.sha }} todo-devops-frontend:latest
 
       - name: Restart Todo deployments
         run: |
