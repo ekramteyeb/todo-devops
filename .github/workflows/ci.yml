@@ -113,14 +113,10 @@ jobs:
         run: |
           minikube -p minikube-clean image pull docker.io/${{ secrets.DOCKERHUB_USERNAME }}/todo-devops:frontend-${{ github.sha }}
 
-      - name: Tag images for Kubernetes
+      - name: Update Kubernetes deployment images
         run: |
-          minikube -p minikube-clean image tag docker.io/${{ secrets.DOCKERHUB_USERNAME }}/todo-devops:backend-${{ github.sha }} todo-devops-backend:latest
-          minikube -p minikube-clean image tag docker.io/${{ secrets.DOCKERHUB_USERNAME }}/todo-devops:frontend-${{ github.sha }} todo-devops-frontend:latest
-
-      - name: Restart Todo deployments
-        run: |
-          kubectl --context=minikube-clean rollout restart deployment/todo-backend deployment/todo-frontend
+          kubectl --context=minikube-clean set image deployment/todo-backend backend=docker.io/${{ secrets.DOCKERHUB_USERNAME }}/todo-devops:backend-${{ github.sha }}
+          kubectl --context=minikube-clean set image deployment/todo-frontend frontend=docker.io/${{ secrets.DOCKERHUB_USERNAME }}/todo-devops:frontend-${{ github.sha }}
 
       - name: Verify deployment rollout
         run: |
